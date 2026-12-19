@@ -217,3 +217,8 @@ def test_rejected_rows_dead_letter_and_metrics(client: TestClient) -> None:
 
     metrics_text = client.get("/metrics").text
     assert "gravity_rejected_rows_total" in metrics_text
+
+
+def test_invalid_top_level_ingest_payload_returns_422(client: TestClient) -> None:
+    assert client.post("/v1/ingest/members", json={"additionalProp1": {}}).status_code == 422
+    assert client.post("/v1/ingest/claims", json={"additionalProp1": {}}).status_code == 422

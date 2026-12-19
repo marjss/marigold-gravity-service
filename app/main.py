@@ -15,10 +15,12 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 from app.db import db_session, init_db
 from app.ingest import ingest_claims, ingest_members, seed_from_data_dir
 from app.models import (
+    ClaimsIngestPayload,
     ContactPrefs,
     GoldenMemberOut,
     IngestResponse,
     LookupRequest,
+    MembersIngestPayload,
     WorklistResponse,
 )
 
@@ -136,12 +138,12 @@ def create_app(db_path: str | None = None, auto_seed: bool = True) -> FastAPI:
 
     @application.post("/v1/ingest/members", response_model=IngestResponse)
     def post_ingest_members(
-        payload: dict[str, Any],
+        payload: MembersIngestPayload,
         x_tenant_id: str = Header(default=DEFAULT_TENANT),
         idempotency_key: str | None = Header(default=None),
     ) -> IngestResponse:
         res = ingest_members(
-            payload=payload,
+            payload=payload.model_dump(),
             tenant_id=x_tenant_id,
             idempotency_key=idempotency_key,
             db_path=db_path,
@@ -161,12 +163,12 @@ def create_app(db_path: str | None = None, auto_seed: bool = True) -> FastAPI:
 
     @application.post("/v1/ingest/claims", response_model=IngestResponse)
     def post_ingest_claims(
-        payload: dict[str, Any],
+        payload: ClaimsIngestPayload,
         x_tenant_id: str = Header(default=DEFAULT_TENANT),
         idempotency_key: str | None = Header(default=None),
     ) -> IngestResponse:
         res = ingest_claims(
-            payload=payload,
+            payload=payload.model_dump(),
             tenant_id=x_tenant_id,
             idempotency_key=idempotency_key,
             db_path=db_path,
