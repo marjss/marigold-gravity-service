@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: marigold-gravity-service
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_PATH
+        value: /tmp/marigold_gravity.db
+      - key: DATA_DIR
+        value: /app/data
