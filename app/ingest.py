@@ -20,6 +20,7 @@ from app.normalize import (
     GAP_CLOSING_CODES,
     build_identity_key,
     compute_priority_score,
+    normalize_care_manager,
     parse_utc_iso,
     payload_sha256,
     utc_now_iso,
@@ -91,6 +92,7 @@ def _recompute_golden_record(
 
     open_gaps = sorted(union_gaps)
     identity_key = build_identity_key(winner.last_name, winner.birth_year, winner.first_name)
+    cm_norm = normalize_care_manager(winner.care_manager)
     priority_score = compute_priority_score(
         risk_tier=winner.risk_tier,
         open_gaps=open_gaps,
@@ -117,6 +119,7 @@ def _recompute_golden_record(
                 preferred_language = ?,
                 phone = ?,
                 care_manager = ?,
+                care_manager_norm = ?,
                 risk_tier = ?,
                 open_gaps_json = ?,
                 last_contact_at_utc = ?,
@@ -141,6 +144,7 @@ def _recompute_golden_record(
                 winner.preferred_language,
                 winner.phone,
                 winner.care_manager,
+                cm_norm,
                 winner.risk_tier,
                 json.dumps(open_gaps),
                 winning_event_time,
@@ -163,11 +167,11 @@ def _recompute_golden_record(
             """
             INSERT INTO golden_members (
                 golden_id, tenant_id, identity_key, first_name, last_name, sex, birth_year,
-                preferred_language, phone, care_manager, risk_tier, open_gaps_json,
+                preferred_language, phone, care_manager, care_manager_norm, risk_tier, open_gaps_json,
                 last_contact_at_utc, last_contact_outcome, pref_phone, pref_sms,
                 do_not_contact, deceased_date, contactable, winning_source_member_id,
                 source_member_ids_json, priority_score, updated_at_utc
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 golden_id,
@@ -180,6 +184,7 @@ def _recompute_golden_record(
                 winner.preferred_language,
                 winner.phone,
                 winner.care_manager,
+                cm_norm,
                 winner.risk_tier,
                 json.dumps(open_gaps),
                 winning_event_time,
@@ -301,11 +306,11 @@ def ingest_members(
                     """
                     INSERT INTO golden_members (
                         golden_id, tenant_id, identity_key, first_name, last_name, sex, birth_year,
-                        preferred_language, phone, care_manager, risk_tier, open_gaps_json,
+                        preferred_language, phone, care_manager, care_manager_norm, risk_tier, open_gaps_json,
                         last_contact_at_utc, last_contact_outcome, pref_phone, pref_sms,
                         do_not_contact, deceased_date, contactable, winning_source_member_id,
                         source_member_ids_json, priority_score, updated_at_utc
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, 1, 0, 0, NULL, 1, ?, '[]', 0.0, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, 1, 0, 0, NULL, 1, ?, '[]', 0.0, ?)
                     """,
                     (
                         golden_id,
@@ -318,6 +323,7 @@ def ingest_members(
                         rec.preferred_language,
                         rec.phone,
                         rec.care_manager,
+                        normalize_care_manager(rec.care_manager),
                         rec.risk_tier,
                         event_time_utc,
                         rec.last_contact_outcome,

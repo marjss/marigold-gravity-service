@@ -222,3 +222,21 @@ def test_rejected_rows_dead_letter_and_metrics(client: TestClient) -> None:
 def test_invalid_top_level_ingest_payload_returns_422(client: TestClient) -> None:
     assert client.post("/v1/ingest/members", json={"additionalProp1": {}}).status_code == 422
     assert client.post("/v1/ingest/claims", json={"additionalProp1": {}}).status_code == 422
+
+
+def test_flexible_care_manager_search(client: TestClient) -> None:
+    _ingest_all_synthetic(client)
+    # Partial lowercase last name, no initial/period
+    r1 = client.get("/v1/golden-members", params={"care_manager": "alvarez"}).json()
+    assert r1["total"] > 0
+    assert all(item["care_manager"] == "Alvarez R." for item in r1["items"])
+
+    # Accent-insensitive partial search (Engström K. -> engstrom)
+    r2 = client.get("/v1/worklist", params={"care_manager": "engstrom"}).json()
+    assert r2["total"] > 0
+    assert all(item["care_manager"] == "Engström K." for item in r2["items"])
+
+    # Punctuation-insensitive search ("Jackson D" without period)
+    r3 = client.get("/v1/golden-members", params={"care_manager": "Jackson D"}).json()
+    assert r3["total"] > 0
+    assert all(item["care_manager"] == "Jackson D." for item in r3["items"])

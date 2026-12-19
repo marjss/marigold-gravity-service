@@ -14,6 +14,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from app.db import db_session, init_db
 from app.ingest import ingest_claims, ingest_members, seed_from_data_dir
+from app.normalize import normalize_care_manager
 from app.models import (
     ClaimsIngestPayload,
     ContactPrefs,
@@ -232,8 +233,10 @@ def create_app(db_path: str | None = None, auto_seed: bool = True) -> FastAPI:
         params: list[Any] = [x_tenant_id]
 
         if care_manager:
-            clauses.append("care_manager = ?")
-            params.append(care_manager)
+            norm_cm = normalize_care_manager(care_manager)
+            if norm_cm:
+                clauses.append("care_manager_norm LIKE ?")
+                params.append(f"%{norm_cm}%")
         if contactable is not None:
             clauses.append("contactable = ?")
             params.append(int(contactable))
@@ -280,8 +283,10 @@ def create_app(db_path: str | None = None, auto_seed: bool = True) -> FastAPI:
         params: list[Any] = [x_tenant_id]
 
         if care_manager:
-            clauses.append("care_manager = ?")
-            params.append(care_manager)
+            norm_cm = normalize_care_manager(care_manager)
+            if norm_cm:
+                clauses.append("care_manager_norm LIKE ?")
+                params.append(f"%{norm_cm}%")
         if gap:
             clauses.append("open_gaps_json LIKE ?")
             params.append(f'%"{gap.strip().upper()}"%')

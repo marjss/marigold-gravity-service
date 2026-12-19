@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS golden_members (
     preferred_language TEXT NOT NULL,
     phone TEXT,
     care_manager TEXT NOT NULL,
+    care_manager_norm TEXT NOT NULL DEFAULT '',
     risk_tier INTEGER NOT NULL,
     open_gaps_json TEXT NOT NULL,
     last_contact_at_utc TEXT,
@@ -134,3 +135,6 @@ CREATE TABLE IF NOT EXISTS merge_audit (
 def init_db(db_path: str | None = None) -> None:
     with db_session(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        cols = {row["name"] for row in conn.execute("PRAGMA table_info(golden_members)").fetchall()}
+        if "care_manager_norm" not in cols:
+            conn.execute("ALTER TABLE golden_members ADD COLUMN care_manager_norm TEXT NOT NULL DEFAULT ''")

@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 from datetime import datetime, timezone
 from typing import Any
 
@@ -69,6 +70,14 @@ GAP_CLOSING_CODES: set[str] = {"COL-E", "BCS-E"}
 def normalize_name_token(value: str) -> str:
     cleaned = re.sub(r"[^a-z0-9]", "", value.strip().lower())
     return cleaned
+
+
+def normalize_care_manager(value: str) -> str:
+    """Strip diacritics, punctuation, and case for flexible care_manager matching."""
+    decomposed = unicodedata.normalize("NFKD", value)
+    ascii_like = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    tokens = re.sub(r"[^a-z0-9]+", " ", ascii_like.lower()).split()
+    return " ".join(tokens)
 
 
 def canonical_first_name(first_name: str) -> str:
