@@ -266,3 +266,9 @@ def test_todays_20_deadline_weight_and_rollback_flag(client: TestClient, monkeyp
     monkeypatch.setenv("DEADLINE_WEIGHT_ENABLED", "false")
     rolled_back = client.get("/v1/worklist/today", params={"care_manager": "Alvarez", "as_of_date": "2026-12-17"}).json()
     assert rolled_back["items"][0]["priority_score"] == base_wl["items"][0]["priority_score"]
+
+    # Year-only measure_year_end ("2025" -> 2025-12-31, past deadline -> no bonus) and invalid date -> 422
+    year_only = client.get("/v1/worklist/today", params={"care_manager": "Alvarez", "measure_year_end": "2025"})
+    assert year_only.status_code == 200
+    assert year_only.json()["items"][0]["priority_score"] == base_wl["items"][0]["priority_score"]
+    assert client.get("/v1/worklist/today", params={"measure_year_end": "invalid-date"}).status_code == 422

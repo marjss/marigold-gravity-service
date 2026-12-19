@@ -152,6 +152,13 @@ def is_deadline_weight_enabled() -> bool:
     return os.environ.get("DEADLINE_WEIGHT_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _parse_flexible_date(value: str, default_month: int = 12, default_day: int = 31) -> date:
+    raw = value.strip()
+    if re.fullmatch(r"\d{4}", raw):
+        return date(int(raw), default_month, default_day)
+    return date.fromisoformat(raw[:10])
+
+
 def compute_deadline_bonus(
     as_of_date: str = "2026-12-17",
     measure_year_end: str | None = None,
@@ -161,8 +168,8 @@ def compute_deadline_bonus(
     """Return extra weight when measure year ends in under `window_days` days."""
     if not is_deadline_weight_enabled():
         return 0.0
-    ref = date.fromisoformat(as_of_date[:10])
-    end = date.fromisoformat(measure_year_end[:10]) if measure_year_end else date(ref.year, 12, 31)
+    ref = _parse_flexible_date(as_of_date, 1, 1)
+    end = _parse_flexible_date(measure_year_end, 12, 31) if measure_year_end else date(ref.year, 12, 31)
     days_remaining = (end - ref).days
     if 0 <= days_remaining < window_days:
         return bonus

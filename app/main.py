@@ -340,7 +340,10 @@ def create_app(db_path: str | None = None, auto_seed: bool = True) -> FastAPI:
             params.append(f'%"{gap.strip().upper()}"%')
 
         where_sql = " AND ".join(clauses)
-        bonus = compute_deadline_bonus(as_of_date=as_of_date, measure_year_end=measure_year_end)
+        try:
+            bonus = compute_deadline_bonus(as_of_date=as_of_date, measure_year_end=measure_year_end)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="invalid date format; use YYYY or YYYY-MM-DD") from exc
 
         with db_session(db_path) as conn:
             total = conn.execute(
