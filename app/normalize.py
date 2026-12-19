@@ -154,7 +154,7 @@ def is_deadline_weight_enabled() -> bool:
 
 def _parse_flexible_date(value: str, default_month: int = 12, default_day: int = 31) -> date:
     raw = value.strip()
-    if re.fullmatch(r"\d{4}", raw):
+    if re.fullmatch(r"(19|20)\d{2}", raw):
         return date(int(raw), default_month, default_day)
     return date.fromisoformat(raw[:10])
 

@@ -272,3 +272,4 @@ def test_todays_20_deadline_weight_and_rollback_flag(client: TestClient, monkeyp
     assert year_only.status_code == 200
     assert year_only.json()["items"][0]["priority_score"] == base_wl["items"][0]["priority_score"]
     assert client.get("/v1/worklist/today", params={"measure_year_end": "invalid-date"}).status_code == 422
+    assert client.get("/v1/worklist/today", params={"as_of_date": "1213"}).status_code == 422
