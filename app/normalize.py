@@ -166,10 +166,10 @@ def compute_deadline_bonus(
     bonus: float = 150.0,
 ) -> float:
     """Return extra weight when measure year ends in under `window_days` days."""
-    if not is_deadline_weight_enabled():
-        return 0.0
     ref = _parse_flexible_date(as_of_date, 1, 1)
     end = _parse_flexible_date(measure_year_end, 12, 31) if measure_year_end else date(ref.year, 12, 31)
+    if not is_deadline_weight_enabled():
+        return 0.0
     days_remaining = (end - ref).days
     if 0 <= days_remaining < window_days:
         return bonus
