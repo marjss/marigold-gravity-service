@@ -1,0 +1,32 @@
+{
+ "data": [
+  {
+   "member_id": "SYN-M-534722",
+   "code": "FLU",
+   "service_date": "2026-11-05",
+   "received_date": "2026-12-01",
+   "note": "informational"
+  },
+  {
+   "member_id": "SYN-M-289437",
+   "code": "FLU",
+   "service_date": "2026-10-29",
+   "received_date": "2026-12-08",
+   "note": "informational"
+  },
+  {
+   "member_id": "SYN-M-007271",
+   "code": "FLU",
+   "service_date": "2026-11-08",
+   "received_date": "2026-12-05",
+   "note": "informational"
+  },
+  {
+   "member_id": "SYN-M-517179",
+   "code": "AWV",
+   "service_date": "2026-10-19",
+   "received_date": "2026-12-08",
+   "note": "informational"
+  }
+ ]
+}
