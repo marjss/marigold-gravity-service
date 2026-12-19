@@ -240,3 +240,29 @@ def test_flexible_care_manager_search(client: TestClient) -> None:
     r3 = client.get("/v1/golden-members", params={"care_manager": "Jackson D"}).json()
     assert r3["total"] > 0
     assert all(item["care_manager"] == "Jackson D." for item in r3["items"])
+
+
+def test_todays_20_deadline_weight_and_rollback_flag(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _ingest_all_synthetic(client)
+
+    base_wl = client.get("/v1/worklist", params={"care_manager": "Alvarez"}).json()
+    today_wl = client.get("/v1/worklist/today", params={"care_manager": "Alvarez", "as_of_date": "2026-12-17"}).json()
+
+    assert len(today_wl["items"]) <= 20
+    assert today_wl["page_size"] == 20
+    # Snapshot 2026-12-17 -> 14 days to 2026-12-31 (<30 days), so +150.0 bonus applied
+    assert today_wl["items"][0]["golden_id"] == base_wl["items"][0]["golden_id"]
+    assert today_wl["items"][0]["priority_score"] == round(base_wl["items"][0]["priority_score"] + 150.0, 2)
+
+    # Stored score on /v1/worklist is unchanged
+    base_after = client.get("/v1/worklist", params={"care_manager": "Alvarez"}).json()
+    assert base_after["items"][0]["priority_score"] == base_wl["items"][0]["priority_score"]
+
+    # Outside 30-day window -> no bonus
+    early_wl = client.get("/v1/worklist/today", params={"care_manager": "Alvarez", "as_of_date": "2026-10-01"}).json()
+    assert early_wl["items"][0]["priority_score"] == base_wl["items"][0]["priority_score"]
+
+    # Config flag rollback
+    monkeypatch.setenv("DEADLINE_WEIGHT_ENABLED", "false")
+    rolled_back = client.get("/v1/worklist/today", params={"care_manager": "Alvarez", "as_of_date": "2026-12-17"}).json()
+    assert rolled_back["items"][0]["priority_score"] == base_wl["items"][0]["priority_score"]

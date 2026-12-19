@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from app.db import db_session, init_db
 from app.ingest import ingest_claims, ingest_members, seed_from_data_dir
-from app.normalize import normalize_care_manager
+from app.normalize import compute_deadline_bonus, normalize_care_manager
 from app.models import (
     ClaimsIngestPayload,
     ContactPrefs,
@@ -114,6 +114,7 @@ def create_app(db_path: str | None = None, auto_seed: bool = True) -> FastAPI:
                 "healthz": "/healthz",
                 "readyz": "/readyz",
                 "worklist": "/v1/worklist",
+                "worklist_today": "/v1/worklist/today",
                 "search": "/v1/golden-members",
                 "lookup_by_golden_id": "/v1/golden-members/{golden_id}",
                 "lookup_by_source_id": "POST /v1/golden-members/lookup",
@@ -315,6 +316,59 @@ def create_app(db_path: str | None = None, auto_seed: bool = True) -> FastAPI:
             page=page,
             page_size=page_size,
             items=[_row_to_golden_out(r) for r in rows],
+        )
+
+    @application.get("/v1/worklist/today", response_model=WorklistResponse)
+    def get_worklist_today(
+        care_manager: str | None = Query(default=None),
+        gap: str | None = Query(default=None),
+        as_of_date: str = Query(default="2026-12-17"),
+        measure_year_end: str | None = Query(default=None),
+        x_tenant_id: str = Header(default=DEFAULT_TENANT),
+    ) -> WorklistResponse:
+        """Today's 20: top 20 contactable members per care manager with <30-day measure-year-end weight."""
+        clauses = ["tenant_id = ?", "contactable = 1", "open_gaps_json != '[]'"]
+        params: list[Any] = [x_tenant_id]
+
+        if care_manager:
+            norm_cm = normalize_care_manager(care_manager)
+            if norm_cm:
+                clauses.append("care_manager_norm LIKE ?")
+                params.append(f"%{norm_cm}%")
+        if gap:
+            clauses.append("open_gaps_json LIKE ?")
+            params.append(f'%"{gap.strip().upper()}"%')
+
+        where_sql = " AND ".join(clauses)
+        bonus = compute_deadline_bonus(as_of_date=as_of_date, measure_year_end=measure_year_end)
+
+        with db_session(db_path) as conn:
+            total = conn.execute(
+                f"SELECT COUNT(*) FROM golden_members WHERE {where_sql}",
+                params,
+            ).fetchone()[0]
+            rows = conn.execute(
+                f"""
+                SELECT * FROM golden_members
+                WHERE {where_sql}
+                ORDER BY priority_score DESC, risk_tier DESC, golden_id ASC
+                LIMIT 20
+                """,
+                params,
+            ).fetchall()
+
+        items = []
+        for r in rows:
+            out = _row_to_golden_out(r)
+            out.priority_score = round(out.priority_score + bonus, 2)
+            items.append(out)
+
+        return WorklistResponse(
+            tenant_id=x_tenant_id,
+            total=min(total, 20),
+            page=1,
+            page_size=20,
+            items=items,
         )
 
     @application.get("/admin/status")

@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import unicodedata
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 NICKNAME_MAP: dict[str, str] = {
@@ -145,3 +146,24 @@ def compute_priority_score(
         score += min(days_since, 120.0) * 0.5
 
     return round(score, 2)
+
+
+def is_deadline_weight_enabled() -> bool:
+    return os.environ.get("DEADLINE_WEIGHT_ENABLED", "true").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def compute_deadline_bonus(
+    as_of_date: str = "2026-12-17",
+    measure_year_end: str | None = None,
+    window_days: int = 30,
+    bonus: float = 150.0,
+) -> float:
+    """Return extra weight when measure year ends in under `window_days` days."""
+    if not is_deadline_weight_enabled():
+        return 0.0
+    ref = date.fromisoformat(as_of_date[:10])
+    end = date.fromisoformat(measure_year_end[:10]) if measure_year_end else date(ref.year, 12, 31)
+    days_remaining = (end - ref).days
+    if 0 <= days_remaining < window_days:
+        return bonus
+    return 0.0
